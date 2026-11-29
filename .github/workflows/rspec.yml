@@ -7,7 +7,7 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest # 最新の Ubuntu 環境でジョブを実行
+    runs-on: ubuntu-24.04 # Ruby 3.2.6 を利用できる Ubuntu 環境に固定
 
     services:
       postgres:

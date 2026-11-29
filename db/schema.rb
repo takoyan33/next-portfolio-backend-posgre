@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.0].define(version: 2026_03_13_125143) do
+ActiveRecord::Schema[7.0].define(version: 2026_11_28_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -101,6 +101,7 @@ ActiveRecord::Schema[7.0].define(version: 2026_03_13_125143) do
     t.string "prev_article_id"
     t.string "next_title"
     t.string "next_article_id"
+    t.text "body_markdown"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
   end
@@ -109,6 +110,14 @@ ActiveRecord::Schema[7.0].define(version: 2026_03_13_125143) do
     t.string "title"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "slug", null: false
+    t.text "summary"
+    t.text "body_markdown"
+    t.string "cover_image_url"
+    t.string "status", default: "draft", null: false
+    t.datetime "published_at"
+    t.index ["slug"], name: "index_posts_on_slug", unique: true
+    t.index ["status", "published_at"], name: "index_posts_on_status_and_published_at"
   end
 
   create_table "profile", id: :integer, default: nil, force: :cascade do |t|

@@ -88,6 +88,7 @@ module Api
           :functionImg,
           :appeal,
           :appealImg,
+          :body_markdown,
           { front_skill: [] },
           { back_skill: [] },
           { infra_skill: [] },

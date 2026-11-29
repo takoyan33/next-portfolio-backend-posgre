@@ -25,6 +25,29 @@ RSpec.describe "Api::V1::Portfolios", type: :request do
     end
   end
 
+  describe "PUT /api/v1/portfolios/:id" do
+    it "updates the Markdown body" do
+      body_markdown = "### タイトル\n\n画像埋め込み\n\n![画面](https://example.com/image.webp)"
+
+      put "/api/v1/portfolios/#{portfolio.id}", params: {
+        portfolio: { body_markdown: body_markdown }
+      }
+
+      expect(response).to have_http_status(:success)
+      expect(portfolio.reload.body_markdown).to eq(body_markdown)
+      expect(JSON.parse(response.body).dig("data", "body_markdown")).to eq(body_markdown)
+    end
+
+    it "rejects a Markdown body longer than the limit" do
+      put "/api/v1/portfolios/#{portfolio.id}", params: {
+        portfolio: { body_markdown: "a" * 100_001 }
+      }
+
+      expect(portfolio.reload.body_markdown).to be_nil
+      expect(JSON.parse(response.body).dig("data", "body_markdown")).to be_present
+    end
+  end
+
   # describe "POST /api/v1/portfolios" do
   #   context "with valid parameters" do
   #     let(:valid_attributes) { 
