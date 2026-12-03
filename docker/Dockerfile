@@ -1,5 +1,5 @@
-# ベースイメージとして Ruby 3.2.6 を使用
-FROM ruby:3.2.6
+# ベースイメージとして Ruby 3.4.13 を使用
+FROM ruby:3.4.13
 
 # タイムゾーンを日本時間に設定
 ENV TZ=Asia/Tokyo

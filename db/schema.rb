@@ -101,9 +101,9 @@ ActiveRecord::Schema[7.0].define(version: 2026_11_28_000001) do
     t.string "prev_article_id"
     t.string "next_title"
     t.string "next_article_id"
-    t.text "body_markdown"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "body_markdown"
   end
 
   create_table "posts", force: :cascade do |t|
