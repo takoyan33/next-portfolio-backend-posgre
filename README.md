@@ -1,79 +1,71 @@
-# To You Design Portfolio API
+# To You Design API
 
-![image](/public/images/portfolio/portfolio_top3.png)
+制作実績、経歴、スキルを掲載するポートフォリオサイトのバックエンドです。Ruby on Rails の API と PostgreSQL でコンテンツを管理し、Next.js のフロントエンドに JSON を提供します。
 
-## 目次
+**公開サイト:** [To You Design](https://to-you-design.vercel.app/)
 
-- [システムの特徴](#system-feature)
-- [使用技術について](#technology-used)
-- [ディレクトリ構成](#directory-structure)
-- [ブランチについて](#technology-used)
+**フロントエンドのソース:** [nextjs-portfolio](https://github.com/takoyan33/nextjs-portfolio)
 
--[URL](https://to-you-design.vercel.app/)
+**バックエンドのソース:** [next-portfolio-backend-posgre](https://github.com/takoyan33/next-portfolio-backend-posgre)
 
-<h2 id="system-feature">システムの特徴</h2>
- これは、自分のポートフォリオサイトです。<br>
- 特徴としては、next.jsで作っており、コンポーネント化できるところは、コンポーネント化をしています。<br>
- また、 Tailwind CSS,FontAwesome などを用いてます。
+## このリポジトリで実装したこと
 
-<h2 id="technology-used">使用言語、環境</h2>
+- 制作実績、経歴、職歴、資格、スキル、プロフィールを返す REST API（`/api/v1`）
+- メールアドレスとパスワードによるユーザー登録・ログイン、JWT の発行と有効性確認
+- Active Record による PostgreSQL のデータ管理とマイグレーション
+- RSpec のリクエストテストと GitHub Actions による CI
 
-### バックエンド
+フロントエンドの画面実装は別リポジトリです。全体のつながりは[システム構成図](docs/architecture.md)にまとめています。
 
-- [ruby](https://www.ruby-lang.org/ja/) 3.2.6
-- [rails](https://rubyonrails.org/) 7.0.2
+## 技術スタック
 
-### テスト
+| 領域 | 技術 |
+| --- | --- |
+| API | Ruby 3.4.13 / Rails 8.1.4.1（API モード） |
+| データベース | PostgreSQL（Neon） |
+| 認証 | bcrypt / JWT（HS256） |
+| テスト・CI | RSpec / GitHub Actions |
+| デプロイ | Docker / Render |
+| フロントエンド | Next.js（[別リポジトリ](https://github.com/takoyan33/nextjs-portfolio)） |
 
-- [rspec](https://rspec.info/) 4.1.0
+## API の例
 
-### ホスティング
+| メソッド | パス | 内容 |
+| --- | --- | --- |
+| `GET` | `/api/v1/portfolios` | 制作実績一覧 |
+| `GET` | `/api/v1/portfolios/:id` | 制作実績の詳細 |
+| `GET` | `/api/v1/histories` | 経歴一覧 |
+| `POST` | `/api/v1/auth/register` | ユーザー登録 |
+| `POST` | `/api/v1/auth/login` | ログイン・JWT 発行 |
+| `GET` | `/api/v1/auth/validate` | JWT の有効性確認 |
 
-- [Render](https://render.com/)
+`/api/v1/auth/validate` には `Authorization: Bearer <token>` が必要です。現状、JWT 認証が必須なのはこのエンドポイントのみです。全エンドポイントの定義は [OpenAPI 仕様](swagger.yaml)を参照してください。
 
-<h2 id="technology-used">ディレクトリ構成</h2>
+## 設計資料
 
+| 資料 | 内容 |
+| --- | --- |
+| [システム構成図](docs/architecture.md) | フロントエンド、API、データベースの接続関係 |
+| [ER 図](docs/er_diagram.md) | テーブルとカラムの構成 |
+| [テーブル定義書](docs/table.md) | カラムの説明 |
+| [認証設計書](docs/auth_design.md) | JWT の発行・検証と API の応答 |
+| [API 設計ルール](docs/api.md) | エンドポイント設計の方針 |
+| [認証 API 詳細](docs/api-detail.md/auth.md) | 登録・ログイン・検証 API の詳細 |
+| [DB 設計ルール](docs/db.md) | PostgreSQL の設計方針 |
+
+## ローカルでの確認
+
+Ruby 3.4.13 と PostgreSQL を用意し、接続先を `DATABASE_URL` に設定します。JWT の署名には `JWT_SECRET_KEY` または Rails credentials の `jwt_secret_key` を使用します。
+
+```bash
+bundle install
+bundle exec rails db:migrate
+bundle exec rails server
 ```
-.
-app/
-├── controllers/      # コントローラ（APIエンドポイントの処理）
-│   ├── api/          
-│   │   ├── v1/      # API用のコントローラ
-│   └── application_controller.rb # 全コントローラ共通の処理
-├── models/           # モデル（データベースとのやり取り）
-├── helpers/          # ビューヘルパー
-├── jobs/             # 非同期処理（バックグラウンドジョブ）
-├── mailers/          # メール送信処理
-channels/            # WebSocket通信
-config/
-├── routes.rb         # ルーティング設定
-├── application.rb    # アプリケーション全体の設定
-├── environments/     # 環境ごとの設定（development, test, production）
-├── initializers/     # 初期化処理
-db/
-├── migrate/          # データベースマイグレーションファイル
-├── seeds.rb          # 初期データ投入
-lib/
-├── tasks/            # Rakeタスク
-public/               # 静的ファイル（画像、CSS、JavaScriptなど）
-test/                 # テスト
-vendor/               # 外部ライブラリ
-Gemfile               # Gem（ライブラリ）の管理
-Rakefile              # Rakeタスク定義
-package.json          # npmパッケージ管理
+
+```bash
+RAILS_ENV=test bundle exec rails db:prepare
+bundle exec rspec
 ```
 
-<h2 id="technology-used">ブランチについて</h2>
-
-develop ブランチが開発環境で main が本番環境です。
-
-| ブランチ名 | 役割                       | 派生元  | マージ先 |
-| ---------- | -------------------------- | ------- | -------- |
-| main       | 公開するものを置くブランチ |         |          |
-| develop    | 開発中のものを置くブランチ | main    | main     |
-| feature-\* | 新機能開発中に使うブランチ | develop | develop  |
-
-# Author
-
-- 作成者 阿部 舜平
-- E-mail harrier2070@gmail.com
+テストには本番の Neon データベースではなく、独立したテスト用 PostgreSQL を指定してください。
