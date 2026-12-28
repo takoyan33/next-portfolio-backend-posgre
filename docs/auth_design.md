@@ -2,7 +2,7 @@
 
 ## 概要
 
-本 API では、メールアドレスとパスワードによるユーザー認証を行い、認証成功時に JWT を発行する。クライアントは発行された JWT を `Authorization` ヘッダーに設定し、ログイン状態の確認が必要な API に送信する。
+本 API では、メールアドレスとパスワードによるユーザー認証を行い、認証成功時に JWT を発行する。クライアントは発行された JWT を `Authorization` ヘッダーに設定し、書き込み API（作成・更新）とログイン状態の確認 API に送信する。一覧・詳細（GET）は公開で認証不要。ユーザー登録 API は閉鎖済みで常に 403 を返す。
 
 認証方式は Bearer Token 認証とし、トークン形式は JWT を使用する。
 
@@ -21,7 +21,8 @@
 
 | ファイル | 役割 |
 | --- | --- |
-| `app/controllers/api/v1/auth_controller.rb` | ユーザー登録、ログイン、トークン検証 API を提供する |
+| `app/controllers/api/v1/auth_controller.rb` | ユーザー登録（閉鎖済み・403）、ログイン、トークン検証 API を提供する |
+| `config/initializers/rack_attack.rb` | ログイン試行のレート制限（rack-attack）を設定する |
 | `app/controllers/concerns/authenticable.rb` | JWT の発行、復号、認証処理を共通化する |
 | `app/models/user.rb` | ユーザー情報とパスワード認証のバリデーションを定義する |
 | `config/routes.rb` | 認証 API のルーティングを定義する |
@@ -45,40 +46,30 @@
 
 ## 認証 API
 
-### ユーザー新規登録
+### ユーザー新規登録（閉鎖済み）
 
 | 項目 | 内容 |
 | --- | --- |
 | メソッド | `POST` |
 | パス | `/api/v1/auth/register` |
 | 認証 | 不要 |
-| 概要 | メールアドレスとパスワードでユーザーを作成し、JWT を返却する |
+| 概要 | 閉鎖済み。リクエスト内容によらず 403 を返し、ユーザーは作成されない |
 
-リクエスト例:
+書き込み API に認証を付けても誰でもアカウントを作れると意味がないため、登録は閉鎖している。ルート自体は残し、404 ではなく「意図的に閉鎖」であることが分かる 403 を返す。管理者ユーザーは Rails コンソール等で作成する。
 
-```json
-{
-  "email": "user@example.com",
-  "password": "password123"
-}
-```
-
-成功レスポンス例:
+レスポンス例:
 
 ```json
 {
-  "token": "eyJhbGciOiJIUzI1NiJ9.example.jwt",
-  "user": {
-    "id": 1,
-    "email": "user@example.com"
-  }
+  "status": "ERROR",
+  "message": "Registration is disabled",
+  "errors": []
 }
 ```
 
 | ステータス | 内容 |
 | --- | --- |
-| `201 Created` | ユーザー登録成功 |
-| `422 Unprocessable Entity` | バリデーションエラー |
+| `403 Forbidden` | 登録閉鎖（常時） |
 
 ### ログイン
 
@@ -114,7 +105,9 @@
 
 ```json
 {
-  "error": "Invalid email or password"
+  "status": "ERROR",
+  "message": "Invalid email or password",
+  "errors": []
 }
 ```
 
@@ -122,6 +115,18 @@
 | --- | --- |
 | `200 OK` | ログイン成功 |
 | `401 Unauthorized` | メールアドレスまたはパスワードが不正 |
+| `429 Too Many Requests` | レート制限超過（`Retry-After` ヘッダー付き） |
+
+#### レート制限（rack-attack）
+
+ログイン試行には `config/initializers/rack_attack.rb` でレート制限を設定している。
+
+| 単位 | 上限 |
+| --- | --- |
+| email 単位 | 5 分間に 10 回まで |
+| IP 単位 | 5 分間に 30 回まで |
+
+ログインはフロントの BFF 経由でも届き IP が共有されうるため、主制限は email 単位、IP は緩めにしている。超過時は `429` + ERROR 形式を返し、`Retry-After` ヘッダーを付ける。カウントはプロセス内メモリ（Render 単一インスタンス前提）で、複数インスタンス化する場合は Redis 等の共有ストアへ移行が必要。
 
 ### トークン検証
 
@@ -154,7 +159,9 @@ Authorization: Bearer <token>
 
 ```json
 {
-  "error": "Not Authorized"
+  "status": "ERROR",
+  "message": "Not Authorized",
+  "errors": []
 }
 ```
 
@@ -187,7 +194,7 @@ JWT の署名キーは以下の優先順で取得する。
 | 1 | 環境変数 `JWT_SECRET_KEY` |
 | 2 | `Rails.application.credentials.jwt_secret_key` |
 
-署名キーが漏洩すると JWT を偽造できるため、リポジトリには含めず、環境変数または Rails credentials で管理する。
+署名キーが漏洩すると JWT を偽造できるため、リポジトリには含めず、環境変数または Rails credentials で管理する。署名キーが未設定の場合は空鍵で署名・検証しないよう fail-closed とし、テスト環境のみテスト専用鍵にフォールバックする。
 
 ### トークン検証
 
@@ -197,12 +204,11 @@ JWT は `Authenticable#decode_token` で復号する。復号時は `HS256` を�
 
 ## 認証処理フロー
 
-### 登録フロー
+### 登録フロー（閉鎖済み）
 
-1. クライアントが `/api/v1/auth/register` に `email` と `password` を送信する。
-2. API が `User.create!` でユーザーを作成する。
-3. 作成したユーザー ID を含む JWT を発行する。
-4. API が JWT とユーザー情報を返却する。
+1. クライアントが `/api/v1/auth/register` にリクエストする。
+2. API はユーザーを作成せず、常に `403 Forbidden` + ERROR 形式を返却する。
+3. 管理者ユーザーは Rails コンソール等で作成する。
 
 ### ログインフロー
 
@@ -230,29 +236,54 @@ JWT は `Authenticable#decode_token` で復号する。復号時は `HS256` を�
 | ログイン失敗時のメッセージ | メールアドレスとパスワードのどちらが誤っているかは返さない |
 | トークン送信方法 | `Authorization` ヘッダーに `Bearer <token>` 形式で送信する |
 | トークン有効期限 | 24 時間で失効させる |
-| 署名キー管理 | `JWT_SECRET_KEY` または Rails credentials で管理する |
+| 署名キー管理 | `JWT_SECRET_KEY` または Rails credentials で管理する。未設定時は fail-closed |
+| ユーザー登録 | 閉鎖済み（常に 403）。管理者はコンソール等で作成する |
+| ログイン試行制限 | rack-attack で email 単位 5 分 10 回 / IP 単位 5 分 30 回、超過時 429 |
+| 書き込み API | 作成・更新は JWT 必須、一覧・詳細は公開 |
 
 ## 現在の保護対象
 
-現在、`before_action :authenticate_request` が設定されているのは `AuthController#validate` のみである。
+全リソース（histories / jobs / licenses / portfolios / front_skills / back_skills / infra_skills / other_skills / profiles）の作成・更新に `before_action :authenticate_request, only: %i[create update destroy]` を設定し、JWT 認証を必須化している（ルート未定義の posts も念のため設定）。一覧・詳細（GET）は公開のまま。
 
-そのため、現時点で JWT が必須なのは以下の API のみとなる。
-
-| メソッド | パス | 用途 |
+| メソッド | パス | 認証 |
 | --- | --- | --- |
-| `GET` | `/api/v1/auth/validate` | ログイン中トークンの有効性確認 |
+| `GET` | `/api/v1/<リソース>` / `/api/v1/<リソース>/:id` | 不要（公開） |
+| `POST` | `/api/v1/<リソース>` | JWT 必須 |
+| `PATCH` / `PUT` | `/api/v1/<リソース>/:id` | JWT 必須 |
+| `GET` | `/api/v1/auth/validate` | JWT 必須 |
+| `POST` | `/api/v1/auth/login` | 不要（レート制限あり） |
+| `POST` | `/api/v1/auth/register` | 不要（閉鎖済み・403） |
 
-その他の API をログイン必須にする場合は、対象コントローラに `before_action :authenticate_request` を追加する。
+認証ヘッダーは `Authorization: Bearer <JWT>` 形式のみ受け付け、Bearer スキーム以外（生トークン等）は拒否する。未認証・無効トークンは `401` + ERROR 形式を返す。
+
+リソースごとの詳細は [エンドポイント別ドキュメント](endpoints/README.md) を参照。
+
+### デプロイ順序（重要）
+
+**フロントエンド（nextjs-portfolio #244、JWT 転送）を先にデプロイしてから、このバックエンド（#20）をデプロイすること。** 先にバックエンドだけデプロイすると、管理画面からの作成・更新がすべて 401 になり編集できなくなる。先にフロントをデプロイすれば、旧バックエンドは `Authorization` ヘッダーを無視するので管理画面はそのまま動く。一覧・詳細（GET）は公開のままなので公開サイトの表示には影響しない。
 
 ## エラー設計
 
+エラー時は共通形式 `{ status: 'ERROR', message, errors }` を返す。バリデーション失敗時は `errors` が属性名 → メッセージ配列、それ以外は空配列。
+
+```json
+{
+  "status": "ERROR",
+  "message": "Validation failed",
+  "errors": { "title": ["can't be blank"] }
+}
+```
+
 | ケース | ステータス | レスポンス |
 | --- | --- | --- |
-| ログイン失敗 | `401 Unauthorized` | `{ "error": "Invalid email or password" }` |
-| トークン未設定 | `401 Unauthorized` | `{ "error": "Not Authorized" }` |
-| トークン不正 | `401 Unauthorized` | `{ "error": "Not Authorized" }` |
-| トークン期限切れ | `401 Unauthorized` | `{ "error": "Not Authorized" }` |
-| ユーザー登録バリデーションエラー | `422 Unprocessable Entity` | `ApplicationController#record_invalid` の形式に従う |
+| ログイン失敗 | `401 Unauthorized` | `{ "status": "ERROR", "message": "Invalid email or password", "errors": [] }` |
+| トークン未設定・不正・期限切れ | `401 Unauthorized` | `{ "status": "ERROR", "message": "Not Authorized", "errors": [] }` |
+| ユーザー登録（閉鎖済み） | `403 Forbidden` | `{ "status": "ERROR", "message": "Registration is disabled", "errors": [] }` |
+| ログインのレート制限超過 | `429 Too Many Requests` | ERROR 形式 + `Retry-After` ヘッダー |
+| 作成・更新のバリデーション失敗 | `422 Unprocessable Entity` | `{ "status": "ERROR", "message": "Validation failed", "errors": { 属性名 => [メッセージ, ...] } }` |
+| リクエスト不正 / 未検出 / 競合 | `400` / `404` / `409` | 同じ ERROR 形式 |
+
+以前は作成・更新の失敗でも `200` + `status: SUCCESS` を返していたが、`422` + ERROR 形式に統一した。成功時のレスポンス形式は変更していない。
 
 ## OpenAPI 連携
 
@@ -273,13 +304,12 @@ security:
   - bearerAuth: []
 ```
 
-現在は `/api/v1/auth/validate` に設定している。
+現在は `/api/v1/auth/validate` と全リソースの書き込み操作（POST / PATCH）に設定している。register は 403、ErrorResponse スキーマは新形式（`status` / `message` / `errors`）に更新済み。
 
 ## 今後の検討事項
 
 | 項目 | 内容 |
 | --- | --- |
-| 保護対象 API の拡張 | 作成・更新系 API を認証必須にするか検討する |
 | リフレッシュトークン | 長期ログインが必要な場合に導入を検討する |
 | ログアウト | JWT をサーバー側で無効化する場合、ブラックリスト管理などを検討する |
 | レスポンス文言 | `Token is valid` などの英語メッセージを日本語に統一するか検討する |
