@@ -22,6 +22,8 @@ module Api
     #
     # ※ DELETE は設計書未記載
     class ProfilesController < ApplicationController
+      # 書き込み（create / update / destroy）は JWT 認証必須。index / show は公開。
+      before_action :authenticate_request, only: %i[create update destroy]
       before_action :set_profile, only: [:show, :update, :destroy]
 
       # API-036
@@ -44,7 +46,7 @@ module Api
         if profile.save
           render json: { status: 'SUCCESS', data: profile }
         else
-          render json: { status: 'ERROR', data: profile.errors }
+          render_validation_error(profile)
         end
       end
 
@@ -61,7 +63,7 @@ module Api
         if @profile.update(profile_params)
           render json: { status: 'SUCCESS', message: 'Updated the profile', data: @profile }
         else
-          render json: { status: 'SUCCESS', message: 'Not updated', data: @profile.errors }
+          render_validation_error(@profile)
         end
       end
 

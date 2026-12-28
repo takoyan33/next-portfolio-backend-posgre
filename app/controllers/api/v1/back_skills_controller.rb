@@ -22,6 +22,8 @@ module Api
     #
     # ※ DELETE は設計書未記載
     class BackSkillsController < ApplicationController
+      # 書き込み（create / update / destroy）は JWT 認証必須。index / show は公開。
+      before_action :authenticate_request, only: %i[create update destroy]
       before_action :set_back_skill, only: [:show, :update, :destroy]
 
       # API-024
@@ -44,7 +46,7 @@ module Api
         if back_skill.save
           render json: { status: 'SUCCESS', data: back_skill }
         else
-          render json: { status: 'ERROR', data: back_skill.errors }
+          render_validation_error(back_skill)
         end
       end
 
@@ -61,7 +63,7 @@ module Api
         if @back_skill.update(back_skill_params)
           render json: { status: 'SUCCESS', message: 'Updated the back_skill', data: @back_skill }
         else
-          render json: { status: 'SUCCESS', message: 'Not updated', data: @back_skill.errors }
+          render_validation_error(@back_skill)
         end
       end
 

@@ -7,7 +7,7 @@ info:
 paths:
   /api/v1/auth/register:
     post:
-      summary: ユーザー新規登録
+      summary: ユーザー新規登録（閉鎖済み・403）
       tags:
         - Auth
       requestBody:
@@ -17,14 +17,8 @@ paths:
             schema:
               $ref: "#/components/schemas/AuthRequest"
       responses:
-        "201":
-          description: ユーザー登録に成功
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AuthResponse"
-        "422":
-          description: バリデーションエラー
+        "403":
+          description: ユーザー登録は閉鎖済み
           content:
             application/json:
               schema:
@@ -89,6 +83,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/HistoryListResponse"
     post:
+      security:
+        - bearerAuth: []
       summary: 経歴を新規作成
       tags:
         - Histories
@@ -121,6 +117,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/HistoryDetailResponse"
     patch:
+      security:
+        - bearerAuth: []
       summary: 経歴を更新
       tags:
         - Histories
@@ -153,6 +151,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/LicenseListResponse"
     post:
+      security:
+        - bearerAuth: []
       summary: 資格を新規作成
       tags:
         - Licenses
@@ -185,6 +185,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/LicenseItemResponse"
     patch:
+      security:
+        - bearerAuth: []
       summary: 資格を更新
       tags:
         - Licenses
@@ -217,6 +219,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/JobListResponse"
     post:
+      security:
+        - bearerAuth: []
       summary: 職歴を新規作成
       tags:
         - Jobs
@@ -249,6 +253,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/JobItemResponse"
     patch:
+      security:
+        - bearerAuth: []
       summary: 職歴を更新
       tags:
         - Jobs
@@ -281,6 +287,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/PortfolioListResponse"
     post:
+      security:
+        - bearerAuth: []
       summary: ポートフォリオを新規作成
       tags:
         - Portfolios
@@ -313,6 +321,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/PortfolioItemResponse"
     patch:
+      security:
+        - bearerAuth: []
       summary: ポートフォリオを更新
       tags:
         - Portfolios
@@ -345,6 +355,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/FrontSkillListResponse"
     post:
+      security:
+        - bearerAuth: []
       summary: フロントエンドスキルを新規作成
       tags:
         - FrontSkills
@@ -377,6 +389,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/FrontSkillItemResponse"
     patch:
+      security:
+        - bearerAuth: []
       summary: フロントエンドスキルを更新
       tags:
         - FrontSkills
@@ -409,6 +423,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/BackSkillListResponse"
     post:
+      security:
+        - bearerAuth: []
       summary: バックエンドスキルを新規作成
       tags:
         - BackSkills
@@ -441,6 +457,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/BackSkillItemResponse"
     patch:
+      security:
+        - bearerAuth: []
       summary: バックエンドスキルを更新
       tags:
         - BackSkills
@@ -473,6 +491,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/InfraSkillListResponse"
     post:
+      security:
+        - bearerAuth: []
       summary: インフラスキルを新規作成
       tags:
         - InfraSkills
@@ -505,6 +525,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/InfraSkillItemResponse"
     patch:
+      security:
+        - bearerAuth: []
       summary: インフラスキルを更新
       tags:
         - InfraSkills
@@ -537,6 +559,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/OtherSkillListResponse"
     post:
+      security:
+        - bearerAuth: []
       summary: その他スキルを新規作成
       tags:
         - OtherSkills
@@ -569,6 +593,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/OtherSkillItemResponse"
     patch:
+      security:
+        - bearerAuth: []
       summary: その他スキルを更新
       tags:
         - OtherSkills
@@ -601,6 +627,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProfileListResponse"
     post:
+      security:
+        - bearerAuth: []
       summary: プロフィールを新規作成
       tags:
         - Profiles
@@ -633,6 +661,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProfileItemResponse"
     patch:
+      security:
+        - bearerAuth: []
       summary: プロフィールを更新
       tags:
         - Profiles
@@ -716,12 +746,20 @@ components:
     ErrorResponse:
       type: object
       properties:
-        error:
+        status:
+          type: string
+          example: ERROR
+        message:
           type: string
           example: Not Authorized
-        message:
+        errors:
+          description: バリデーション失敗時は属性名ごとのメッセージ、それ以外は空配列
           oneOf:
-            - type: string
+            - type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string
             - type: array
               items:
                 type: string

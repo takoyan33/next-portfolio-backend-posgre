@@ -1,19 +1,18 @@
 module Api
   module V1
     class AuthController < ApplicationController
-      include Authenticable
-
       before_action :authenticate_request, only: [:validate]
 
       # API-001 POST /api/v1/auth/register
+      # ユーザー登録は閉鎖した。書き込みAPIの認証を付けても、誰でも
+      # アカウントを作れると意味がないため。管理者ユーザーは
+      # Railsコンソール等で作成する（フロントエンドはこのAPIを使っていない）。
       def register
-        # Strong Parametersで許可されたパラメータを使ってユーザーを作成
-        # create! を使うことで、バリデーションエラー時に例外が発生する（=> 400系レスポンスに繋げやすい）
-        user = User.create!(user_params)
-        render_auth_response(user, :created)
+        render_error(message: 'Registration is disabled', status: :forbidden)
       end
 
       # API-002 POST /api/v1/auth/login
+      # レート制限は config/initializers/rack_attack.rb（IP・email単位）。
       def login
         # emailでユーザーを検索（存在しない場合はnil）
         user = User.find_by(email: params[:email])
@@ -25,7 +24,7 @@ module Api
         else
           # 認証失敗時：email or password が不正
           # セキュリティ上、どちらが間違っているかは明示しない
-          render json: { error: 'Invalid email or password' }, status: :unauthorized
+          render_error(message: 'Invalid email or password', status: :unauthorized)
         end
       end
 
@@ -41,10 +40,6 @@ module Api
       end
 
       private
-
-      def user_params
-        params.permit(:email, :password)
-      end
 
       def render_auth_response(user, status)
         # JWTトークンを生成（payloadにuser_idを含める）

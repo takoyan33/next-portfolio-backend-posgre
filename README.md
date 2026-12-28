@@ -35,11 +35,11 @@
 | `GET` | `/api/v1/portfolios` | 制作実績一覧 |
 | `GET` | `/api/v1/portfolios/:id` | 制作実績の詳細 |
 | `GET` | `/api/v1/histories` | 経歴一覧 |
-| `POST` | `/api/v1/auth/register` | ユーザー登録 |
+| `POST` | `/api/v1/auth/register` | ユーザー登録（閉鎖済み・403） |
 | `POST` | `/api/v1/auth/login` | ログイン・JWT 発行 |
 | `GET` | `/api/v1/auth/validate` | JWT の有効性確認 |
 
-`/api/v1/auth/validate` には `Authorization: Bearer <token>` が必要です。現状、JWT 認証が必須なのはこのエンドポイントのみです。全エンドポイントの定義は [OpenAPI 仕様](swagger.yaml)を参照してください。
+全リソースの作成・更新（`POST` / `PATCH`）と `/api/v1/auth/validate` には `Authorization: Bearer <token>` が必要です。一覧・詳細（`GET`）は公開です。ユーザー登録（`/api/v1/auth/register`）は閉鎖しており 403 を返します。ログインには IP・email 単位のレート制限（rack-attack）があります。全エンドポイントの定義は [OpenAPI 仕様](swagger.yaml)を参照してください。
 
 ## 設計資料
 

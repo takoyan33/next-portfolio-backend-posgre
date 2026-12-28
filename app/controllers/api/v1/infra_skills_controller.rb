@@ -22,6 +22,8 @@ module Api
     #
     # ※ DELETE は設計書未記載
     class InfraSkillsController < ApplicationController
+      # 書き込み（create / update / destroy）は JWT 認証必須。index / show は公開。
+      before_action :authenticate_request, only: %i[create update destroy]
       before_action :set_infra_skill, only: [:show, :update, :destroy]
 
       # API-028
@@ -44,7 +46,7 @@ module Api
         if infra_skill.save
           render json: { status: 'SUCCESS', data: infra_skill }
         else
-          render json: { status: 'ERROR', data: infra_skill.errors }
+          render_validation_error(infra_skill)
         end
       end
 
@@ -61,7 +63,7 @@ module Api
         if @infra_skill.update(infra_skill_params)
           render json: { status: 'SUCCESS', message: 'Updated the infra_skill', data: @infra_skill }
         else
-          render json: { status: 'SUCCESS', message: 'Not updated', data: @infra_skill.errors }
+          render_validation_error(@infra_skill)
         end
       end
 

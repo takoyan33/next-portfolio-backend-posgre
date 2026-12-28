@@ -2,6 +2,7 @@ require 'rails_helper'
 
 RSpec.describe "Api::V1::Portfolios", type: :request do
   let!(:portfolio) { create(:portfolio) }
+  let(:user) { create(:user) }
 
   describe "GET /api/v1/portfolios" do
     it "returns a list of portfolios" do
@@ -29,22 +30,58 @@ RSpec.describe "Api::V1::Portfolios", type: :request do
     it "updates the Markdown body" do
       body_markdown = "### タイトル\n\n画像埋め込み\n\n![画面](https://example.com/image.webp)"
 
-      put "/api/v1/portfolios/#{portfolio.id}", params: {
-        portfolio: { body_markdown: body_markdown }
-      }
+      put "/api/v1/portfolios/#{portfolio.id}",
+          params: { portfolio: { body_markdown: body_markdown } },
+          headers: auth_headers(user)
 
       expect(response).to have_http_status(:success)
       expect(portfolio.reload.body_markdown).to eq(body_markdown)
       expect(JSON.parse(response.body).dig("data", "body_markdown")).to eq(body_markdown)
     end
 
-    it "rejects a Markdown body longer than the limit" do
-      put "/api/v1/portfolios/#{portfolio.id}", params: {
-        portfolio: { body_markdown: "a" * 100_001 }
-      }
+    it "rejects a Markdown body longer than the limit with 422 ERROR format" do
+      put "/api/v1/portfolios/#{portfolio.id}",
+          params: { portfolio: { body_markdown: "a" * 100_001 } },
+          headers: auth_headers(user)
 
+      expect(response).to have_http_status(:unprocessable_entity)
+      json = JSON.parse(response.body)
+      expect(json["status"]).to eq("ERROR")
+      expect(json["message"]).to be_present
+      expect(json.dig("errors", "body_markdown")).to be_present
       expect(portfolio.reload.body_markdown).to be_nil
-      expect(JSON.parse(response.body).dig("data", "body_markdown")).to be_present
+    end
+
+    it "returns 401 without a token" do
+      put "/api/v1/portfolios/#{portfolio.id}",
+          params: { portfolio: { body_markdown: "x" } }
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(JSON.parse(response.body)["status"]).to eq("ERROR")
+      expect(portfolio.reload.body_markdown).to be_nil
+    end
+  end
+
+  describe "POST /api/v1/portfolios" do
+    it "returns 422 ERROR format when validation fails" do
+      expect {
+        post "/api/v1/portfolios",
+             params: { portfolio: { name: "x", body_markdown: "a" * 100_001 } },
+             headers: auth_headers(user)
+      }.not_to change(Portfolio, :count)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      json = JSON.parse(response.body)
+      expect(json["status"]).to eq("ERROR")
+      expect(json.dig("errors", "body_markdown")).to be_present
+    end
+
+    it "returns 401 without a token" do
+      expect {
+        post "/api/v1/portfolios", params: { portfolio: { name: "x" } }
+      }.not_to change(Portfolio, :count)
+
+      expect(response).to have_http_status(:unauthorized)
     end
   end
 

@@ -22,6 +22,8 @@ module Api
     #
     # ※ DELETE は設計書未記載
     class JobsController < ApplicationController
+      # 書き込み（create / update / destroy）は JWT 認証必須。index / show は公開。
+      before_action :authenticate_request, only: %i[create update destroy]
       before_action :set_job, only: [:show, :update, :destroy]
 
       # API-012
@@ -44,7 +46,7 @@ module Api
         if job.save
           render json: { status: 'SUCCESS', data: job }
         else
-          render json: { status: 'ERROR', data: job.errors }
+          render_validation_error(job)
         end
       end
 
@@ -61,7 +63,7 @@ module Api
         if @job.update(job_params)
           render json: { status: 'SUCCESS', message: 'Updated the job', data: @job }
         else
-          render json: { status: 'SUCCESS', message: 'Not updated', data: @job.errors }
+          render_validation_error(@job)
         end
       end
 
