@@ -22,6 +22,8 @@ module Api
     #
     # ※ DELETE は設計書未記載
     class PortfoliosController < ApplicationController
+      # 書き込み（create / update / destroy）は JWT 認証必須。index / show は公開。
+      before_action :authenticate_request, only: %i[create update destroy]
       before_action :set_portfolio, only: [:show, :update, :destroy]
 
       # API-016
@@ -44,7 +46,7 @@ module Api
         if portfolio.save
           render json: { status: 'SUCCESS', data: portfolio }
         else
-          render json: { status: 'ERROR', data: portfolio.errors }
+          render_validation_error(portfolio)
         end
       end
 
@@ -61,7 +63,7 @@ module Api
         if @portfolio.update(portfolio_params)
           render json: { status: 'SUCCESS', message: 'Updated the portfolio', data: @portfolio }
         else
-          render json: { status: 'SUCCESS', message: 'Not updated', data: @portfolio.errors }
+          render_validation_error(@portfolio)
         end
       end
 

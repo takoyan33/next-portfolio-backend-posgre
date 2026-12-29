@@ -1,6 +1,8 @@
 module Api
   module V1
     class PostsController < ApplicationController
+      # 書き込み（create / update / destroy）は JWT 認証必須。index / show は公開。
+      before_action :authenticate_request, only: %i[create update destroy]
       before_action :set_post, only: [:show, :update, :destroy]
 
       def index
@@ -17,7 +19,7 @@ module Api
         if post.save
           render json: { status: 'SUCCESS', data: post }
         else
-          render json: { status: 'ERROR', data: post.errors }
+          render_validation_error(post)
         end
       end
 
@@ -30,7 +32,7 @@ module Api
         if @post.update(post_params)
           render json: { status: 'SUCCESS', message: 'Updated the post', data: @post }
         else
-          render json: { status: 'SUCCESS', message: 'Not updated', data: @post.errors }
+          render_validation_error(@post)
         end
       end
 

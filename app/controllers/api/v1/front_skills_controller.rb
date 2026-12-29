@@ -22,6 +22,8 @@ module Api
     #
     # ※ DELETE は設計書未記載
     class FrontSkillsController < ApplicationController
+      # 書き込み（create / update / destroy）は JWT 認証必須。index / show は公開。
+      before_action :authenticate_request, only: %i[create update destroy]
       before_action :set_front_skill, only: [:show, :update, :destroy]
 
       # API-020
@@ -44,7 +46,7 @@ module Api
         if front_skill.save
           render json: { status: 'SUCCESS', data: front_skill }
         else
-          render json: { status: 'ERROR', data: front_skill.errors }
+          render_validation_error(front_skill)
         end
       end
 
@@ -61,7 +63,7 @@ module Api
         if @front_skill.update(front_skill_params)
           render json: { status: 'SUCCESS', message: 'Updated the front_skill', data: @front_skill }
         else
-          render json: { status: 'SUCCESS', message: 'Not updated', data: @front_skill.errors }
+          render_validation_error(@front_skill)
         end
       end
 

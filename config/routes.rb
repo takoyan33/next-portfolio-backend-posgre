@@ -5,6 +5,7 @@ Rails.application.routes.draw do
   # root "articles#index"
     namespace 'api' do
     namespace 'v1' do
+      # ユーザー登録は閉鎖済み（403 を返す）。管理者ユーザーはコンソール等で作成する。
       post 'auth/register', to: 'auth#register'
       post 'auth/login', to: 'auth#login'
       get 'auth/validate', to: 'auth#validate'

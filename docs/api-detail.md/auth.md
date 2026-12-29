@@ -144,7 +144,7 @@ API Server
 | 項目           | 内容                    |
 | -------------- | ----------------------- |
 | API番号        | API-001                 |
-| API名          | ユーザー登録            |
+| API名          | ユーザー登録（閉鎖済み） |
 | メソッド       | POST                    |
 | エンドポイント | `/api/v1/auth/register` |
 | 認証           | 不要                    |
@@ -154,141 +154,35 @@ API Server
 
 ## 概要
 
-新規ユーザーを登録し、JWTトークンを発行するエンドポイントです。
-
----
-
-## 処理概要
-
-1. POSTリクエストを受け付ける
-2. リクエストパラメータ（`email`, `password`）を取得する
-3. ユーザーを作成する
-4. JWTトークンを生成する
-5. トークンおよびユーザー情報を返却する
-
----
-
-## Request
-
-### Path Parameter
-
-なし
-
-### Query Parameter
-
-なし
-
-### Request Body
-
-```json
-{
-  "email": "user@example.com",
-  "password": "password123"
-}
-```
-
-### パラメータ項目
-
-| 項目     | 型     | 必須 | 説明           |
-| -------- | ------ | ---- | -------------- |
-| email    | string | ◯    | メールアドレス |
-| password | string | ◯    | パスワード     |
-
----
-
-## バリデーション
-
-- メールアドレスが必須かつ有効なフォーマットであること
-- メールアドレスが重複していないこと
-- パスワードが必須であること
-
----
-
-## 処理内容
-
-- リクエストパラメータの検証を行う
-- ユーザーをデータベースに新規作成する
-- 作成したユーザーのIDをもとにJWTトークンを生成する
-- トークンおよびユーザー情報をJSON形式で返却する
+ユーザー登録は閉鎖済みのエンドポイントです。書き込み API に認証を付けても誰でもアカウントを作れると意味がないため、リクエスト内容によらず 403 を返し、ユーザーは作成されません。管理者ユーザーは Rails コンソール等で作成します。
 
 ---
 
 ## Response
 
-### HTTP 201 Created
+### HTTP 403 Forbidden
 
 ```json
 {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "user": {
-    "id": 1,
-    "email": "user@example.com"
-  }
+  "status": "ERROR",
+  "message": "Registration is disabled",
+  "errors": []
 }
 ```
-
-### レスポンス項目
-
-| 項目       | 型      | 説明                  |
-| ---------- | ------- | --------------------- |
-| token      | string  | 生成されたJWTトークン |
-| user       | object  | ユーザー情報          |
-| user.id    | integer | ユーザーID            |
-| user.email | string  | メールアドレス        |
-
----
 
 ## HTTPステータス
 
-| ステータス | 内容                                       |
-| ---------- | ------------------------------------------ |
-| 201        | 正常作成（登録成功）                       |
-| 400        | リクエストエラー（バリデーションエラー等） |
-| 500        | サーバーエラー                             |
-
----
-
-## エラー
-
-### HTTP 400 Bad Request
-
-```json
-{
-  "message": "Validation failed: Email has already been taken"
-}
-```
-
-### HTTP 500 Internal Server Error
-
-```json
-{
-  "message": "サーバーエラーが発生しました。"
-}
-```
-
----
-
-## 処理フロー
-
-```text
-Client
-   │
-   │ POST /api/v1/auth/register
-   ▼
-API Server
-   │
-   ├─ パラメータのバリデーション
-   ├─ Userデータ作成 (User.create!)
-   ├─ JWTトークン生成
-   ▼
-201 Created
-```
+| ステータス | 内容               |
+| ---------- | ------------------ |
+| 403        | 登録閉鎖（常時）   |
+| 500        | サーバーエラー     |
 
 ---
 
 ## 備考
 
-- パスワードなどの機密情報はレスポンスに含まれません。
+- ルート自体は残し、404 ではなく「意図的に閉鎖」であることが分かる 403 を返します。
+- フロントエンドはこの API を使用していません。
 
 ---
 
@@ -397,6 +291,7 @@ API Server
 | ---------- | ------------------------ |
 | 200        | 正常終了（ログイン成功） |
 | 401        | 認証エラー               |
+| 429        | レート制限超過           |
 | 500        | サーバーエラー           |
 
 ---
@@ -407,9 +302,15 @@ API Server
 
 ```json
 {
-  "error": "Invalid email or password"
+  "status": "ERROR",
+  "message": "Invalid email or password",
+  "errors": []
 }
 ```
+
+### HTTP 429 Too Many Requests（レート制限）
+
+ログイン試行には rack-attack によるレート制限があります（email 単位: 5 分間に 10 回まで / IP 単位: 5 分間に 30 回まで）。超過時は ERROR 形式と `Retry-After` ヘッダーを返します。カウントはプロセス内メモリ（Render 単一インスタンス前提）です。
 
 ### HTTP 500 Internal Server Error
 
@@ -552,7 +453,9 @@ API Server
 
 ```json
 {
-  "error": "Unauthorized"
+  "status": "ERROR",
+  "message": "Unauthorized",
+  "errors": []
 }
 ```
 

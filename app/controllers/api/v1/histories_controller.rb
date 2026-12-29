@@ -22,6 +22,8 @@ module Api
     #
     # ※ DELETE は設計書未記載
     class HistoriesController < ApplicationController
+      # 書き込み（create / update / destroy）は JWT 認証必須。index / show は公開。
+      before_action :authenticate_request, only: %i[create update destroy]
       before_action :set_history, only: [:show, :update, :destroy]
 
       # API-004
@@ -44,7 +46,7 @@ module Api
         if history.save
           render json: { status: 'SUCCESS', data: history }
         else
-          render json: { status: 'ERROR', data: history.errors }
+          render_validation_error(history)
         end
       end
 
@@ -61,7 +63,7 @@ module Api
         if @history.update(history_params)
           render json: { status: 'SUCCESS', message: 'Updated the history', data: @history }
         else
-          render json: { status: 'SUCCESS', message: 'Not updated', data: @history.errors }
+          render_validation_error(@history)
         end
       end
 

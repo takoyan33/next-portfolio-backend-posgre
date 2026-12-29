@@ -22,6 +22,8 @@ module Api
     #
     # ※ DELETE は設計書未記載
     class LicensesController < ApplicationController
+      # 書き込み（create / update / destroy）は JWT 認証必須。index / show は公開。
+      before_action :authenticate_request, only: %i[create update destroy]
       before_action :set_license, only: [:show, :update, :destroy]
 
       # API-008
@@ -44,7 +46,7 @@ module Api
         if license.save
           render json: { status: 'SUCCESS', data: license }
         else
-          render json: { status: 'ERROR', data: license.errors }
+          render_validation_error(license)
         end
       end
 
@@ -61,7 +63,7 @@ module Api
         if @license.update(license_params)
           render json: { status: 'SUCCESS', message: 'Updated the license', data: @license }
         else
-          render json: { status: 'SUCCESS', message: 'Not updated', data: @license.errors }
+          render_validation_error(@license)
         end
       end
 

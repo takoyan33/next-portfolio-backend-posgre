@@ -38,6 +38,8 @@ gem "rack-cors"
 gem 'secure_headers'
 gem 'bcrypt', '~> 3.1.18'
 gem 'jwt'
+# ログイン試行のレート制限（config/initializers/rack_attack.rb）
+gem 'rack-attack', '~> 6.7'
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem

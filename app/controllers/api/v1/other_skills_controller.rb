@@ -22,6 +22,8 @@ module Api
     #
     # ※ DELETE は設計書未記載
     class OtherSkillsController < ApplicationController
+      # 書き込み（create / update / destroy）は JWT 認証必須。index / show は公開。
+      before_action :authenticate_request, only: %i[create update destroy]
       before_action :set_other_skill, only: [:show, :update, :destroy]
 
       # API-032
@@ -44,7 +46,7 @@ module Api
         if other_skill.save
           render json: { status: 'SUCCESS', data: other_skill }
         else
-          render json: { status: 'ERROR', data: other_skill.errors }
+          render_validation_error(other_skill)
         end
       end
 
@@ -61,7 +63,7 @@ module Api
         if @other_skill.update(other_skill_params)
           render json: { status: 'SUCCESS', message: 'Updated the other_skill', data: @other_skill }
         else
-          render json: { status: 'SUCCESS', message: 'Not updated', data: @other_skill.errors }
+          render_validation_error(@other_skill)
         end
       end
 
