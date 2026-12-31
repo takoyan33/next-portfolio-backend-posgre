@@ -1,0 +1,71 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # 毎週月曜 9:00 JST（0:00 UTC）に定期実行し、新たに公表された脆弱性を検知する
+    - cron: "0 0 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundler-audit:
+    name: bundler-audit
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: 3.4.13
+
+      - name: Install bundler-audit
+        run: gem install bundler-audit
+
+      # 脆弱性データベースを更新してから Gemfile.lock を検査する。
+      # 脆弱性が見つかると終了コードが非ゼロになり、ジョブが失敗する。
+      - name: Run bundler-audit
+        run: bundler-audit check --update
+
+  brakeman:
+    name: Brakeman
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: 3.4.13
+
+      - name: Install Brakeman
+        run: gem install brakeman
+
+      # Rails向け静的セキュリティ検査。中程度以上の信頼度の警告で失敗する。
+      - name: Run Brakeman
+        run: brakeman -q -w2 --no-pager
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # PRで追加・更新される依存関係に、high以上の脆弱性が含まれる場合に失敗する。
+      - name: Dependency review
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
