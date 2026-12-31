@@ -74,7 +74,7 @@ module Api
       end
 
       def other_skill_params
-        params.require(:other_skill).permit(:name, :rank, :tag, :about, :icon)
+        params.require(:other_skill).permit(:name, :rank, :tag, :about, :icon, :work_experience, :personal_experience)
       end
     end
   end

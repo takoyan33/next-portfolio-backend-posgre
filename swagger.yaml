@@ -1051,6 +1051,10 @@ components:
           nullable: true
         icon:
           type: string
+        work_experience:
+          type: boolean
+        personal_experience:
+          type: boolean
         created_at:
           type: string
           format: date-time
@@ -1094,6 +1098,10 @@ components:
           nullable: true
         icon:
           type: string
+        work_experience:
+          type: boolean
+        personal_experience:
+          type: boolean
 
     Profile:
       type: object

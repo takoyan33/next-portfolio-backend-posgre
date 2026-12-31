@@ -32,6 +32,8 @@
 | `tag` |
 | `about` |
 | `icon` |
+| `work_experience`（実務経験有無、boolean） |
+| `personal_experience`（個人開発経験有無、boolean） |
 
 ## レスポンス形式
 
