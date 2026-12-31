@@ -74,7 +74,7 @@ module Api
       end
 
       def infra_skill_params
-        params.require(:infra_skill).permit(:name, :rank, :tag, :about, :icon)
+        params.require(:infra_skill).permit(:name, :rank, :tag, :about, :icon, :work_experience, :personal_experience)
       end
     end
   end
